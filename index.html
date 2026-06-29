@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="description" content="3DCarGen: Scalable 3D Car Generation via 3D-consistent Multi-view Synthesis">
+  <meta name="keywords" content="3DCarGen, 3D car generation, multi-view synthesis, 3D reconstruction, autonomous driving">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3DCarGen</title>
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="./static/css/bulma-carousel.min.css">
+  <link rel="stylesheet" href="./static/css/bulma-slider.min.css">
+  <link rel="stylesheet" href="./static/css/fontawesome.all.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+
+  <script src="./static/js/jquery.min.js"></script>
+  <script defer src="./static/js/fontawesome.all.min.js"></script>
+  <script src="./static/js/bulma-carousel.min.js"></script>
+  <script src="./static/js/bulma-slider.min.js"></script>
+  <script src="./static/js/index.js"></script>
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    :root {
+      --ink: #172025;
+      --muted: #5b6670;
+      --paper: #ffffff;
+      --page: #f5f7f4;
+      --line: rgba(23, 32, 37, 0.11);
+      --blue: #2457d6;
+      --teal: #0f8b7f;
+      --wine: #8d3355;
+      --shadow-soft: 0 18px 42px rgba(29, 43, 57, 0.11);
+      --shadow-even: 0 0 28px rgba(29, 43, 57, 0.12), 0 0 8px rgba(29, 43, 57, 0.06);
+      --frame-width: 94%;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      color: var(--ink);
+      background:
+        linear-gradient(90deg, rgba(15, 139, 127, 0.04) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(36, 87, 214, 0.035) 1px, transparent 1px),
+        var(--page);
+      background-size: 44px 44px, 44px 44px, auto;
+      font-family: 'Noto Sans', sans-serif;
+      line-height: 1.62;
+    }
+
+    a { color: var(--blue); }
+    a:hover { color: var(--teal); text-decoration: underline; }
+
+    .hero:first-of-type {
+      background: linear-gradient(180deg, #ffffff 0%, #eef4f1 100%);
+      border-bottom: 1px solid rgba(23, 32, 37, 0.08);
+    }
+
+    .hero:first-of-type .hero-body { padding-top: 4.1rem; padding-bottom: 2.5rem; }
+
+    .publication-title {
+      max-width: 1040px;
+      margin-left: auto;
+      margin-right: auto;
+      color: #10191e;
+      font-family: 'Google Sans', 'Noto Sans', sans-serif;
+      font-size: clamp(2rem, 3.8vw, 3.25rem) !important;
+      font-weight: 800;
+      line-height: 1.09;
+      letter-spacing: 0;
+    }
+
+    .publication-authors, .author-block, .is-size-5 { color: var(--muted); }
+    .author-block a { font-weight: 650; }
+    .publication-links { margin-top: 0.8rem; }
+
+    .link-block a.button {
+      height: 2.75rem;
+      padding-left: 1.15rem;
+      padding-right: 1.15rem;
+      border: 1px solid rgba(23, 32, 37, 0.12);
+      background: #152027;
+      box-shadow: 0 10px 22px rgba(18, 28, 36, 0.16);
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    .link-block a.button:hover {
+      transform: translateY(-1px);
+      background: #0f8b7f;
+      box-shadow: 0 12px 26px rgba(15, 139, 127, 0.22);
+      text-decoration: none;
+    }
+
+    .disabled-link { opacity: 0.58; cursor: not-allowed; pointer-events: none; }
+    .teaser .hero-body { padding-top: 2.5rem; padding-bottom: 3.2rem; }
+
+    .hero-figure, .paper-card {
+      box-sizing: border-box;
+      width: var(--frame-width);
+      margin-left: auto;
+      margin-right: auto;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow-even);
+    }
+
+    .hero-figure { padding: 34px 42px; }
+
+    .hero-figure img, .paper-card img {
+      display: block;
+      width: var(--image-width, 90%);
+      height: auto;
+      margin: 0 auto;
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .teaser .subtitle {
+      max-width: 920px;
+      margin: 2rem auto 0;
+      color: #273138;
+      font-size: 1.15rem;
+      line-height: 1.68;
+    }
+
+    .teaser .subtitle strong { color: var(--wine); }
+    .section { padding-top: 4.3rem; padding-bottom: 4.3rem; }
+
+    #Method, #Ablation, #BibTeX {
+      background: rgba(255, 255, 255, 0.48);
+      border-top: 1px solid rgba(23, 32, 37, 0.06);
+      border-bottom: 1px solid rgba(23, 32, 37, 0.06);
+    }
+
+    .section h2.subtitle {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 2rem;
+      color: #111a20;
+      font-family: 'Google Sans', 'Noto Sans', sans-serif;
+      font-size: 1.68rem;
+      font-weight: 800;
+    }
+
+    .section h2.subtitle::after {
+      content: "";
+      display: block;
+      width: 52px;
+      height: 3px;
+      margin: 0.65rem auto 0;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--teal), var(--blue), var(--wine));
+    }
+
+    .content p, .content li { color: #334047; font-size: 1.02rem; }
+
+    .abstract-box {
+      box-sizing: border-box;
+      width: var(--frame-width);
+      margin-left: auto;
+      margin-right: auto;
+      background: rgba(255, 255, 255, 0.84);
+      padding: 1.55rem 1.65rem;
+      border: 1px solid rgba(23, 32, 37, 0.1);
+      border-left: 5px solid var(--teal);
+      border-radius: 14px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .paper-card { padding: 24px; margin-top: 0.9rem; margin-bottom: 1.75rem; }
+
+    .side-caption-card {
+      display: grid;
+      grid-template-columns: minmax(0, var(--image-width, 66%)) minmax(220px, 1fr);
+      align-items: center;
+      column-gap: 24px;
+    }
+
+    .side-caption-card img {
+      width: 100%;
+    }
+
+    .side-caption-card .caption {
+      width: 100%;
+      margin: 0;
+    }
+
+    .paper-card .caption {
+      width: var(--image-width, 90%);
+      max-width: 100%;
+      margin: 0.85rem auto 0;
+      color: #56636c;
+      font-size: 0.98rem;
+      line-height: 1.55;
+      text-align: left;
+    }
+
+    .paper-card.side-caption-card .caption {
+      width: 100%;
+      margin: 0;
+    }
+
+    .results-carousel { width: var(--frame-width); margin-left: auto; margin-right: auto; overflow: hidden; }
+    .results-carousel .slider, .results-carousel .slider-container { overflow: hidden; }
+    .results-carousel .slider-item { box-sizing: border-box; overflow: hidden; padding: 18px 14px; }
+
+    .results-carousel .item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 520px;
+      padding: 28px;
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow-even);
+    }
+
+    .results-carousel img {
+      display: block;
+      width: var(--image-width, 100%);
+      height: auto;
+      max-height: 680px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #fff;
+      margin: 0 auto;
+    }
+
+    .results-carousel .carousel-caption {
+      width: var(--image-width, 100%);
+      max-width: 100%;
+      margin: 0.9rem auto 0;
+      color: #52606a;
+      font-size: 0.98rem;
+      line-height: 1.45;
+      text-align: left;
+    }
+
+    .results-carousel .slider-navigation-previous, .results-carousel .slider-navigation-next {
+      background-color: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(23, 32, 37, 0.13);
+      box-shadow: 0 0 20px rgba(29, 43, 57, 0.15);
+    }
+
+    pre.bibtex {
+      box-sizing: border-box;
+      width: var(--frame-width);
+      margin-left: auto;
+      margin-right: auto;
+      background: #111a20;
+      color: #e9f1ec;
+      border-radius: 14px;
+      padding: 1.25rem 1.35rem;
+      white-space: pre-wrap;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .footer { background: #111a20; color: #d7e1dc; padding: 2.2rem 1.5rem; }
+    .footer p { color: #d7e1dc; }
+
+    @media screen and (max-width: 768px) {
+      :root { --frame-width: 96%; }
+      .hero:first-of-type .hero-body { padding-top: 2.8rem; }
+      .hero-figure, .paper-card { padding: 16px; border-radius: 12px; }
+      .side-caption-card { display: block; }
+      .side-caption-card img { width: var(--image-width, 90%); }
+      .side-caption-card .caption { width: var(--image-width, 90%); margin: 0.85rem auto 0; }
+      .section { padding-top: 3.2rem; padding-bottom: 3.2rem; }
+      .results-carousel .item { min-height: 360px; padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="column has-text-centered">
+        <h1 class="title is-2 publication-title">3DCarGen: Scalable 3D Car Generation via 3D-consistent Multi-view Synthesis</h1>
+
+        <div class="is-size-5">
+          <span class="author-block"><a href="https://scholar.google.com/citations?user=Z9pYdbsAAAAJ">Hongli Xiao</a><sup>1,2*</sup>,</span>
+          <span class="author-block"><a href="https://scholar.google.com/citations?user=mSnE57oAAAAJ">Youjian Zhang</a><sup>3*</sup>,</span>
+          <span class="author-block"><a href="https://scholar.google.com/citations?user=H_7_oVcAAAAJ">Yaohui Jin</a><sup>1</sup>,</span>
+          <span class="author-block"><a href="https://scholar.google.com/citations?user=Mf7wqyMAAAAJ">Xiaoguang Ren</a><sup>2</sup>,</span>
+          <span class="author-block"><a href="https://openreview.net/profile?id=~Wenjing_Yang1">Wenjing Yang</a><sup>4</sup>,</span>
+          <span class="author-block"><a href="https://scholar.google.com/citations?user=huVW6Y8AAAAJ">Long Lan</a><sup>4&dagger;</sup></span>
+        </div>
+
+        <br>
+        <div class="is-size-5 publication-authors">
+          <span class="author-block"><sup>1</sup>MoE Key Lab of Artificial Intelligence, AI Institute, Shanghai Jiao Tong University, China</span><br>
+          <span class="author-block"><sup>2</sup>Academy of Military Science, China</span><br>
+          <span class="author-block"><sup>3</sup>The University of Sydney, Australia</span><br>
+          <span class="author-block"><sup>4</sup>College of Computer Science and Technology, National University of Defense Technology, China</span>
+        </div>
+
+        <br>
+        <div class="is-size-5 publication-authors">
+          <span class="author-block" style="margin-right: 20px;"><sup>*</sup>Equal Contribution</span>
+          <span class="author-block"><sup>&dagger;</sup>Corresponding Author</span>
+        </div>
+
+        <div class="column has-text-centered">
+          <div class="publication-links">
+            <span class="link-block" style="margin-right: 20px;">
+              <a href="https://arxiv.org/abs/2606.24257" target="_blank" class="external-link button is-normal is-rounded is-dark">
+                <span class="icon"><i class="fas fa-file-pdf"></i></span>
+                <span>arXiv</span>
+              </a>
+            </span>
+            <span class="link-block">
+              <a class="external-link button is-normal is-rounded is-dark disabled-link" title="Code and models will be released.">
+                <span class="icon"><i class="fab fa-github"></i></span>
+                <span>Code coming soon</span>
+              </a>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="hero teaser">
+  <div class="container is-max-desktop">
+    <div class="hero-body">
+      <div class="hero-figure" style="--image-width: 92%;">
+        <img src="./images/our_results.png" alt="3DCarGen results on real-world car images">
+      </div>
+      <h2 class="subtitle has-text-centered">
+        <strong>TL;DR:</strong>
+        3DCarGen generates high-quality 3D vehicle assets from a single car image by synthesizing dense, 3D-consistent multi-view images and reconstructing textured meshes with ISOMER+.
+      </h2>
+    </div>
+  </div>
+
+  <div class="container is-max-desktop">
+    <div class="content has-text-justified">
+      <div class="abstract-box">
+        <p>
+          <b>Abstract:</b>
+          High-quality 3D vehicle assets are essential for autonomous driving simulation. Although multi-view diffusion-based paradigms enable controllable single-image reconstruction, they typically produce limited viewpoints and exhibit cross-view geometric inconsistencies, thereby reducing reconstruction fidelity in real-world scenarios.
+          In this work, we introduce <b>3DCarGen</b>, a scalable single-view 3D car generation framework designed for real-world images by synthesizing an arbitrary number of 3D-consistent multi-view images.
+          Specifically, given a single image as input, we first synthesize a set of images from fixed viewpoints. These images are then fed into a feed-forward reconstruction model, resulting in a coarse 3D representation based on 3D Gaussian Splatting.
+          Conditioned on this explicit 3D prior, our multi-view diffusion model generates 3D-consistent images from arbitrary camera viewpoints.
+          We further extend a fast mesh reconstruction algorithm by incorporating color-normal joint optimization to recover detailed and coherent 3D vehicle models from the synthesized dense views.
+          Extensive experiments on synthetic and real-world datasets demonstrate that our approach achieves robust geometric consistency and reconstruction fidelity compared to existing methods.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="Motivation">
+  <div class="container is-max-desktop content">
+    <div class="columns is-centered has-text-centered">
+      <h2 class="subtitle has-text-centered">Motivation</h2>
+    </div>
+    <figure class="paper-card side-caption-card" style="--image-width: 56%;">
+      <img src="./images/2issues_of_MVDiffusion.png" alt="Effect of view coverage and cross-view consistency">
+      <figcaption class="caption">Effect of view coverage and cross-view consistency on mesh reconstruction using the ISOMER algorithm. (a) Reconstruction results using different numbers of input views. Sparse views (left) lead to degraded reconstruction accuracy, while dense views (right) produce more reliable results. (b) Reconstruction results with the same number of views but different degrees of cross-view consistency. Even a single inconsistent view can severely degrade the reconstructed geometry.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="Method">
+  <div class="container is-max-desktop content">
+    <div class="columns is-centered has-text-centered">
+      <h2 class="subtitle has-text-centered">Method</h2>
+    </div>
+    <figure class="paper-card" style="--image-width: 100%;">
+      <img src="./images/pipeline.png" alt="Overview of the 3DCarGen pipeline">
+      <figcaption class="caption"><b>Overview of our proposed 3DCarGen pipeline.</b> The pipeline mainly consists of two stages: (1) Top: 3D-consistent multi-view generation through 3D synchronization. (2) Bottom: fast 3D reconstruction by ISOMER+.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="Results">
+  <div class="container is-max-desktop content">
+    <div class="columns is-centered has-text-centered">
+      <h2 class="subtitle has-text-centered">Results</h2>
+    </div>
+
+    <figure class="paper-card" style="--image-width: 70%;">
+      <img src="./images/supp_nvs_ours.png" alt="Additional multi-view RGB images generated by 3DCarGen">
+      <figcaption class="caption">Example of multi-view RGB images generated by our method from a single input image.</figcaption>
+    </figure>
+
+    <figure class="paper-card" style="--image-width: 100%;">
+      <img src="./images/nvs_qualitative.png" alt="Novel view synthesis qualitative comparison">
+      <figcaption class="caption">Qualitative comparison of novel view synthesis results with baseline methods. The three input images are from SRN-Cars, SketchFab-Cars, and 3DRealCar datasets (left to right).</figcaption>
+    </figure>
+
+    <figure class="paper-card" style="--image-width: 96%;">
+      <img src="./images/mesh_qualitative.png" alt="3D reconstruction qualitative comparison">
+      <figcaption class="caption">Qualitative comparisons with baseline methods in 3D reconstruction.</figcaption>
+    </figure>
+
+    <!-- <figure class="paper-card" style="--image-width: 75%;">
+      <img src="./images/our_results.png" alt="Additional real-world 3DCarGen results">
+      <figcaption class="caption">More results of our method on real-world car images.</figcaption>
+    </figure> -->
+  </div>
+</section>
+<section class="section" id="Ablation">
+  <div class="container is-max-desktop content">
+    <div class="columns is-centered has-text-centered">
+      <h2 class="subtitle has-text-centered">Ablation And Analysis</h2>
+    </div>
+    <figure class="paper-card" style="--image-width: 56%;">
+      <img src="./images/wo_w_RGB_loss_comparison.png" alt="Ablation study on color loss in ISOMER+">
+      <figcaption class="caption">Ablation study on $\mathcal{L}_{color}^{ET}$ in ISOMER+.</figcaption>
+    </figure>
+    <figure class="paper-card" style="--image-width: 68%;">
+      <img src="./images/ISOMER_recon_comparisons.png" alt="ISOMER+ reconstruction comparison from different generated views">
+      <figcaption class="caption">Qualitative comparison of 3D reconstruction using ISMOER+ on multi-view images generated by different methods.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- <section class="section" id="MoreResults">
+  <div class="container is-max-desktop content">
+    <div class="columns is-centered has-text-centered">
+      <h2 class="subtitle has-text-centered">More Visualizations</h2>
+    </div>
+    <figure class="paper-card" style="--image-width: 70%;">
+      <img src="./images/supp_nvs_ours.png" alt="Additional multi-view RGB images generated by 3DCarGen">
+      <figcaption class="caption">Example of multi-view RGB images generated by our method from a single input image.</figcaption>
+    </figure>
+  </div>
+</section> -->
+
+<section class="section" id="BibTeX">
+  <div class="container is-max-desktop content">
+    <div class="columns is-centered has-text-centered">
+      <h2 class="subtitle has-text-centered">BibTeX</h2>
+    </div>
+<pre class="bibtex">@misc{3DCarGen2026,
+  title         = {3DCarGen: Scalable 3D Car Generation via 3D-consistent Multi-view Synthesis},
+  author        = {Xiao, Hongli and Zhang, Youjian and Jin, Yaohui and Ren, Xiaoguang and Yang, Wenjing and Lan, Long},
+  year          = {2026},
+  eprint        = {2606.24257},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  doi           = {10.48550/arXiv.2606.24257},
+  url           = {https://arxiv.org/abs/2606.24257}
+}</pre>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content">
+          <p>This project page presents 3DCarGen, a scalable framework for single-view 3D car generation with 3D-consistent multi-view synthesis and ISOMER+ reconstruction.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
+
+
+
